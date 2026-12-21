@@ -1,0 +1,9 @@
+{
+  "name": "sisdial-apps",
+  "private": true,
+  "scripts": {
+    "web:user": "pnpm --filter user exec expo start --web",
+    "export:all": "pnpm -r --filter './apps/*' run export"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

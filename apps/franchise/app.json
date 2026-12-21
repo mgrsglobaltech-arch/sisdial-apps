@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Sisdial Franchise",
+    "slug": "sisdial-franchise",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "sisdial-franchise",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.sisdial.franchise",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.sisdial.franchise",
+      "adaptiveIcon": {
+        "backgroundColor": "#14161A",
+        "foregroundImage": "./assets/images/icon.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Sisdial Franchise · Demo",
+      "themeColor": "#0D0F12",
+      "backgroundColor": "#0D0F12"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0D0F12",
+          "image": "./assets/images/splash.png",
+          "imageWidth": 90
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "reactCompiler": true
+    }
+  }
+}
