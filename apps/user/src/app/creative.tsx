@@ -1,11 +1,53 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown, FadeIn, ZoomIn, LinearTransition } from 'react-native-reanimated';
-import { Check, Clock, FileVideo, Info, Palette, UploadCloud, ImagePlus } from 'lucide-react-native';
-import { cartTotals, designFee, inr, vehicleById, PRODUCTS } from '@sisdial/core';
-import { Button, C, F, Field, Header, R, Ring, Screen, T, Tap, shadow } from '@sisdial/ui';
+import { Check, Clock, Download, FileVideo, Palette, UploadCloud, ImagePlus } from 'lucide-react-native';
+import { SETTINGS, cartTotals, designFee, inr, vehicleById, PRODUCTS } from '@sisdial/core';
+import { Button, C, F, Field, Header, R, Ring, Screen, T, Tap, shadow, useToast } from '@sisdial/ui';
 import { useApp } from '../store';
+
+function downloadSample() {
+  const { sampleUrl, sampleName } = SETTINGS.creative;
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const a = document.createElement('a');
+    a.href = sampleUrl;
+    a.download = sampleName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } else {
+    Linking.openURL(`https://sisdial-user-demo.vercel.app${sampleUrl}`);
+  }
+}
+
+/** Display specs with a scaled frame preview and the sample template download. */
+function CreativeSpecs() {
+  const toast = useToast();
+  const s = SETTINGS.creative;
+  const box = 74;
+  return (
+    <Animated.View entering={FadeInDown} style={[{ backgroundColor: C.ink, borderRadius: R.lg, padding: 14, gap: 12 }, shadow(2)]}>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View style={{ width: box, height: box * (s.height / s.width), borderRadius: 8, borderWidth: 1.5, borderColor: C.green, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ position: 'absolute', top: '10%', left: '10%', right: '10%', bottom: '10%', borderWidth: 1, borderColor: '#3A4A22', borderRadius: 4 }} />
+          <T style={{ fontFamily: F.display, fontSize: 9.5, color: C.green }}>{s.width}×{s.height}</T>
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T v="title" c={C.white}>Holographic LED display specs</T>
+          <T v="caption" c="#D5D8DC">{s.width} × {s.height} px · {s.seconds} seconds · {s.format} · up to {s.maxMB} MB</T>
+          <T v="caption" c={C.mutedDark}>Black background works best. Keep text inside the inner box.</T>
+          {!s.confirmed ? <T v="caption" c={C.amber}>Size is a sample until Sisdial confirms the screen specs</T> : null}
+        </View>
+      </View>
+      <Tap onPress={() => { downloadSample(); toast('Sample template video downloading'); }} style={{ height: 46, borderRadius: 23, backgroundColor: C.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <Download size={17} color={C.ink} />
+        <T v="title" style={{ fontFamily: F.heading }}>Download sample video</T>
+      </Tap>
+      <T v="caption" c={C.mutedDark} center>The sample shows the size, safe area and how to design your ad.</T>
+    </Animated.View>
+  );
+}
 
 function Upload({ onDone }: { onDone: () => void }) {
   const [p, setP] = useState(0);
@@ -44,13 +86,7 @@ export default function Creative() {
         </View>
       }
     >
-      <Animated.View entering={FadeInDown} style={{ flexDirection: 'row', gap: 10, backgroundColor: C.blueSoft, borderRadius: R.md, padding: 12 }}>
-        <Info size={18} color={C.blue} />
-        <View style={{ flex: 1 }}>
-          <T v="title" c="#1F5BB0" style={{ fontSize: 13.5 }}>Holographic LED display specs</T>
-          <T v="caption" c="#1F5BB0">30-second video · MP4 · black background works best · size & resolution to be confirmed</T>
-        </View>
-      </Animated.View>
+      <CreativeSpecs />
 
       {cart.map((c, i) => {
         const v = vehicleById(c.vehicleId);

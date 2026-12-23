@@ -42,6 +42,18 @@ export const SETTINGS = {
   ledHours: { 1: '5:00 – 10:00 pm', 2: '5:00 – 10:00 pm', 3: '4:30 – 9:30 pm', 4: '4:30 – 9:30 pm' } as Record<Tier, string>,
   backpack: { dailyPerDevice: 2000, minByTier: { 1: 10, 2: 6, 3: 6, 4: 6 } as Record<Tier, number>, leadDays: 3 },
   proofRetentionDays: 30,
+  // Ad creative spec for the holographic LED display. SAMPLE until the client confirms the real size.
+  creative: {
+    width: 1080,
+    height: 1080,
+    seconds: 30,
+    format: 'MP4',
+    maxMB: 50,
+    confirmed: false,
+    // Sample template video served from the User app's public folder; replace the file with the final one.
+    sampleUrl: '/sisdial-sample-ad-template.mp4',
+    sampleName: 'sisdial-sample-ad-template.mp4',
+  },
   fofoShare: 0.7,
 };
 
