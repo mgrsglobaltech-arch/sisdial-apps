@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as maplibreNS from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { DARK_STYLE } from './style';
@@ -32,13 +32,26 @@ const CSS = `
 .sd-pin.drop{animation:sddrop .7s cubic-bezier(.3,1.5,.5,1) both}
 .sd-live{width:34px;height:34px;border-radius:50%;background:#99C353;border:3px solid #14161A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(153,195,83,.2),0 0 30px #99C353}
 .sd-live svg{width:16px;height:16px}
+.sd-livewrap{display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:opacity .3s}
+.sd-livewrap .sd-live{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.sd-livetag{margin-bottom:6px;padding:4px 9px;border-radius:10px;background:#14161A;border:1px solid #2c3037;color:#fff;font:600 11.5px Inter_600SemiBold,sans-serif;white-space:nowrap;transition:all .3s}
+.sd-livewrap.sel .sd-live{transform:scale(1.3)}
+.sd-livewrap.sel .sd-livetag{background:#99C353;color:#14161A;border-color:#99C353}
+.sd-livewrap.dim{opacity:.45}
 .sd-hide{opacity:0!important;pointer-events:none}
 @keyframes sdp{0%{transform:scale(.9);opacity:.9}100%{transform:scale(2.1);opacity:0}}
 @keyframes sddrop{0%{transform:translateY(-40px) scale(.4);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
 `;
 let injected = false;
 
-export default function MapView({ clusters = [], pins = [], zones = [], focus, onCity, onPin, onZoomChange, live, padding, style, interactive = true }: MapViewProps) {
+const TRUCK = `<svg viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
+type Live = NonNullable<MapViewProps['lives']>[number];
+function all(live: MapViewProps['live'], lives: MapViewProps['lives']): Live[] {
+  if (lives?.length) return lives.filter((l) => l.path.length > 1);
+  return live && live.path.length > 1 ? [{ id: 'live', path: live.path, seconds: live.seconds }] : [];
+}
+
+export default function MapView({ clusters = [], pins = [], zones = [], focus, onCity, onPin, onZoomChange, live, lives: livesProp, padding, style, interactive = true }: MapViewProps) {
   const el = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibreNS.Map | null>(null);
   const markers = useRef<Record<string, { m: maplibreNS.Marker; el: HTMLElement }>>({});
@@ -143,40 +156,65 @@ export default function MapView({ clusters = [], pins = [], zones = [], focus, o
     go();
   }, [JSON.stringify(focus)]);
 
-  // live vehicle moving along a path
+  // live vehicles moving along their paths (one or many)
+  const lives = useMemo(() => all(live, livesProp), [JSON.stringify(live?.path), JSON.stringify(livesProp?.map((l) => [l.id, l.path]))]);
+  const liveEls = useRef<Record<string, HTMLElement>>({});
   useEffect(() => {
     const m = map.current;
-    if (!m || !live || live.path.length < 2) return;
-    const e = document.createElement('div');
-    e.className = 'sd-live';
-    e.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
-    const mk = new maplibregl.Marker({ element: e }).setLngLat(live.path[0]).addTo(m);
-    if (!m.getSource('trail')) {
-      const addTrail = () => {
-        if (m.getSource('trail')) return;
-        m.addSource('trail', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: live.path } } });
-        m.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': '#99C353', 'line-width': 4, 'line-opacity': 0.55, 'line-blur': 1 } });
-      };
-      if (m.isStyleLoaded()) addTrail(); else m.once('load', addTrail);
-    }
+    if (!m || !lives.length) return;
+    const made: { mk: maplibreNS.Marker; id: string }[] = [];
+    const addTrails = () => {
+      lives.forEach((l) => {
+        const sid = `trail-${l.id}`;
+        if (m.getSource(sid)) return;
+        m.addSource(sid, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.path } } });
+        m.addLayer({ id: sid, type: 'line', source: sid, paint: { 'line-color': '#99C353', 'line-width': 4, 'line-opacity': 0.5, 'line-blur': 1 } });
+      });
+    };
+    if (m.isStyleLoaded()) addTrails(); else m.once('load', addTrails);
+    lives.forEach((l) => {
+      const e = document.createElement('div');
+      e.innerHTML = `<div class="sd-livewrap">${l.label ? `<div class="sd-livetag">${l.label}</div>` : ''}<div class="sd-live">${TRUCK}</div></div>`;
+      e.addEventListener('click', (ev) => { ev.stopPropagation(); cb.current.onPin?.(l.id); });
+      liveEls.current[l.id] = e.firstElementChild as HTMLElement;
+      made.push({ id: l.id, mk: new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat(l.path[0]).addTo(m) });
+    });
     let raf = 0;
     const t0 = Date.now();
-    const segs = live.path.length - 1;
-    const dur = (live.seconds ?? 30) * 1000;
     const tick = () => {
-      const t = ((Date.now() - t0) % dur) / dur;
-      const ping = t < 0.5 ? t * 2 : 2 - t * 2;
-      const f = ping * segs;
-      const i = Math.min(segs - 1, Math.floor(f));
-      const r = f - i;
-      const a = live.path[i];
-      const b = live.path[i + 1];
-      mk.setLngLat([a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]);
+      made.forEach(({ id, mk }, k) => {
+        const l = lives.find((x) => x.id === id)!;
+        const segs = l.path.length - 1;
+        const dur = (l.seconds ?? 30) * 1000;
+        const t = ((Date.now() - t0 + k * 4000) % dur) / dur;
+        const f = (t < 0.5 ? t * 2 : 2 - t * 2) * segs;
+        const i = Math.min(segs - 1, Math.floor(f));
+        const r = f - i;
+        const a = l.path[i];
+        const b = l.path[i + 1];
+        mk.setLngLat([a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]);
+      });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); mk.remove(); };
-  }, [JSON.stringify(live?.path)]);
+    return () => {
+      cancelAnimationFrame(raf);
+      made.forEach(({ mk }) => mk.remove());
+      liveEls.current = {};
+      lives.forEach((l) => { const sid = `trail-${l.id}`; if (m.getLayer(sid)) m.removeLayer(sid); if (m.getSource(sid)) m.removeSource(sid); });
+    };
+  }, [lives]);
+  // highlight the selected live vehicle without restarting the animation
+  const selKey = JSON.stringify(livesProp?.map((l) => [l.id, !!l.selected]));
+  useEffect(() => {
+    const anySel = livesProp?.some((l) => l.selected);
+    livesProp?.forEach((l) => {
+      const el = liveEls.current[l.id];
+      if (!el) return;
+      el.classList.toggle('sel', !!l.selected);
+      el.classList.toggle('dim', !!anySel && !l.selected);
+    });
+  }, [selKey, lives]);
 
   return <div ref={el} className="sd-map" style={{ position: 'absolute', inset: 0, background: '#0E1014', ...(style as object) }} />;
 }

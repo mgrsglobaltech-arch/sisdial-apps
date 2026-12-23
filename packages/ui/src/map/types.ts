@@ -7,6 +7,8 @@ export interface MapViewProps {
   onPin?: (id: string) => void;
   onZoomChange?: (z: number) => void;
   live?: { path: [number, number][]; seconds?: number };
+  /** Several live vehicles at once; tap calls onPin(id). */
+  lives?: { id: string; label?: string; path: [number, number][]; seconds?: number; selected?: boolean }[];
   padding?: number;
   style?: object;
   interactive?: boolean;

@@ -270,6 +270,9 @@ function proofs(vehicleId: string, start: string, count: number) {
 const liveStart = addDays(TODAY, -9);
 export const SAMPLE_BOOKINGS: Booking[] = [
   { id: 'SD-24871', vehicleId: 'v1', product: 'shared', start: liveStart, end: addDays(liveStart, 24), days: 25, amount: 20000, status: 'live', creativeStatus: 'approved', proofs: proofs('v1', liveStart, 9), breakdownDate: addDays(TODAY, -3) },
+  { id: 'SD-24877', vehicleId: 'v2', product: 'static', start: addDays(TODAY, -5), end: addDays(TODAY, 19), days: 25, amount: 22500, status: 'live', creativeStatus: 'approved', proofs: proofs('v2', addDays(TODAY, -5), 5) },
+  { id: 'SD-24896', vehicleId: 'v3', product: 'solo', start: TODAY, end: TODAY, days: 1, amount: 8000, status: 'live', creativeStatus: 'approved', proofs: proofs('v3', TODAY, 1) },
+  { id: 'SD-24899', vehicleId: 'v4', product: 'classified', start: addDays(TODAY, -2), end: addDays(TODAY, 3), days: 6, amount: 2000, status: 'live', creativeStatus: 'approved', proofs: proofs('v4', addDays(TODAY, -2), 2) },
   { id: 'SD-24902', vehicleId: 'v2', product: 'solo', start: addDays(TODAY, 4), end: addDays(TODAY, 4), days: 1, amount: 7500, status: 'paid', creativeStatus: 'review', proofs: [] },
   { id: 'SD-24915', vehicleId: 'v3', product: 'static', start: addDays(TODAY, 6), end: addDays(TODAY, 30), days: 25, amount: 25000, status: 'creative', creativeStatus: 'design', proofs: [] },
   { id: 'SD-24610', vehicleId: 'v5', product: 'classified', start: addDays(TODAY, -20), end: addDays(TODAY, -15), days: 6, amount: 1500, status: 'completed', creativeStatus: 'approved', proofs: proofs('v5', addDays(TODAY, -20), 6) },

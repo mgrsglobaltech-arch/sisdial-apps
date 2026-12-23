@@ -47,18 +47,18 @@ export default function Bookings() {
   const bookings = useApp((s) => s.bookings);
   const [tab, setTab] = useState<'upcoming' | 'live' | 'done'>('live');
   const list = bookings.filter((b) => (tab === 'live' ? b.status === 'live' : tab === 'upcoming' ? ['paid', 'creative'].includes(b.status) : ['completed', 'cancelled'].includes(b.status)));
-  const live = bookings.find((b) => b.status === 'live');
+  const liveCount = bookings.filter((b) => b.status === 'live').length;
   return (
     <Screen>
       <T v="h1">Bookings</T>
       <T v="small" c={C.muted} style={{ marginBottom: 14 }}>Track your ads, proofs and invoices</T>
-      {live ? (
+      {liveCount ? (
         <Animated.View entering={FadeInDown}>
-          <Tap onPress={() => router.push(`/booking/${live.id}`)} style={{ backgroundColor: C.ink, borderRadius: R.lg, padding: 16, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Tap onPress={() => router.push('/track')} style={{ backgroundColor: C.ink, borderRadius: R.lg, padding: 16, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#22301A', alignItems: 'center', justifyContent: 'center' }}><Radio size={20} color={C.green} /></View>
             <View style={{ flex: 1 }}>
-              <T v="title" c={C.white}>{vehicleById(live.vehicleId).name} is on the road</T>
-              <T v="caption" c={C.mutedDark}>Driver on duty · tap to track live</T>
+              <T v="title" c={C.white}>{liveCount} vehicle{liveCount > 1 ? 's' : ''} on the road now</T>
+              <T v="caption" c={C.mutedDark}>Track all of them live on one map</T>
             </View>
             <PulseDot size={9} />
           </Tap>
